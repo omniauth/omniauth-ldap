@@ -18,7 +18,7 @@ git_source(:gitlab) { |repo_name| "https://gitlab.com/#{repo_name}" }
 # Include dependencies from omniauth-ldap.gemspec
 gemspec
 
-gem "kettle-family", "~> 1.3", ">= 1.3.52"
+gem "kettle-family", "~> 1.3", ">= 1.3.57"
 
 # Local workspace dependency wiring for *_local.gemfile overrides
 gem "nomono", "~> 1.1", ">= 1.1.19", require: false # ruby >= 3.2.0
