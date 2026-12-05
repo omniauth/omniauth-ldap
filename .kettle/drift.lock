@@ -1,13 +1,4 @@
 {
-  "- configuration (2)\n- dependencies (30)": [
-    {
-      "file": "CHANGELOG.md",
-      "lines": [
-        57,
-        62
-      ]
-    }
-  ],
   "- ruby: \"ruby\"\nappraisal: \"current\"": [
     {
       "file": ".github/workflows/current.yml",
