@@ -1,4 +1,22 @@
 {
+  "# (On a schedule, for the last change a label accepted since the\n# last release, which Duel finds with gh.)": [
+    {
+      "file": ".github/workflows/perf.yml",
+      "lines": [
+        99,
+        147
+      ]
+    }
+  ],
+  "# last release, which Duel finds with gh.)\nGH_TOKEN: ${{ github.event_name == 'schedule' && github.token || '' }}": [
+    {
+      "file": ".github/workflows/perf.yml",
+      "lines": [
+        100,
+        148
+      ]
+    }
+  ],
   "// Use 'forwardPorts' to make a list of ports inside the container available locally.\n// \"forwardPorts\": [],": [
     {
       "file": ".devcontainer/devcontainer.json",
@@ -14,6 +32,16 @@
       "lines": [
         49,
         62
+      ]
+    }
+  ],
+  "ruby-version: ruby\n# Duel's own code, from RubyGems (none of the push's).": [
+    {
+      "file": ".github/workflows/perf.yml",
+      "lines": [
+        197,
+        235,
+        276
       ]
     }
   ]

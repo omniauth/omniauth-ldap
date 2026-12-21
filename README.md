@@ -981,8 +981,8 @@ Thanks for RTFM. ☺️
 [📄license-compat]: https://www.apache.org/legal/resolved.html#category-a
 [📄license-compat-img]: https://img.shields.io/badge/Apache_Compatible:_Category_A-%E2%9C%93-259D6C.svg?style=flat&logo=Apache
 
-[⚔️duel]: https://github.com/sferik/duel-ruby
-[⚔️duel-img]: https://raw.githubusercontent.com/sferik/duel-ruby/main/assets/badge.svg
+[⚔️duel]: https://github.com/omniauth/omniauth-ldap/actions/workflows/perf.yml
+[⚔️duel-img]: https://raw.githubusercontent.com/omniauth/omniauth-ldap/duel/badge/badge.svg
 [📄ilo-declaration]: https://www.ilo.org/declaration/lang--en/index.htm
 [📄ilo-declaration-img]: https://img.shields.io/badge/ILO_Fundamental_Principles-✓-259D6C.svg?style=flat
 [🚎yard-current]: http://rubydoc.info/gems/omniauth-ldap
