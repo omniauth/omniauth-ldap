@@ -9,6 +9,7 @@ on:
       - "Auto Assign"
       - "Test Coverage"
       - "Current MRI"
+      - "Current MRI (Platforms)"
       - "Runtime Deps @ HEAD"
       - "Dependency Review"
       - "Heads"
