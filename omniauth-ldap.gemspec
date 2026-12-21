@@ -6,22 +6,22 @@
 # kettle-jem will then preserve content between those markers across template runs.
 # kettle-jem:unfreeze
 
-version_path = "#{__dir__}/lib/omniauth/ldap/version.rb"
 gem_version =
-  # Dependabot evaluates this gemspec with only the gemspec on disk and rewrites
-  # `spec.version = ...` to a literal, so skip loading version.rb when it's absent.
-  if !File.exist?(version_path)
+  if !File.file?("#{__dir__}/lib/omniauth/ldap/version.rb")
+    # Dependabot evaluates the gemspec without the rest of the repository and
+    # rewrites `spec.version = ...` to a literal, so there is nothing to load.
     nil
   elsif Gem.ruby_version >= Gem::Version.new("3.1")
     # Loading Version into an anonymous module allows version.rb to get code coverage from SimpleCov!
     # See: https://github.com/simplecov-ruby/simplecov/issues/557#issuecomment-2630782358
     # See: https://github.com/panorama-ed/memo_wise/pull/397
-    Module.new.tap { |mod| Kernel.load(version_path, mod) }::OmniAuth::LDAP::Version::VERSION
+    Module.new.tap { |mod| Kernel.load("#{__dir__}/lib/omniauth/ldap/version.rb", mod) }::OmniAuth::LDAP::Version::VERSION
   else
     # Ruby < 3.1: Kernel.load(path, module) is unavailable, but Module#module_eval with file
     # metadata works on Ruby 2.2+. Anonymous loading matters beyond coverage: evaluating this
     # gemspec (e.g. by bundler/setup in a subprocess) must not define top-level constants,
     # which isolated-loading specs assert on.
+    version_path = "#{__dir__}/lib/omniauth/ldap/version.rb"
     Module.new.tap { |mod| mod.module_eval(File.read(version_path), version_path, 1) }::OmniAuth::LDAP::Version::VERSION
   end
 
