@@ -501,15 +501,15 @@ files:
   ".github/workflows/perf-comment.yml":
     recipe: template_source_application_github_workflows_perf_comment_yml
     action: write
-    dest_sha256: 528575494192ea8fe45694e82a28e79fe0e6aecb3862398170cd7334e393f746
-    input_fingerprint: 653e201e2c66b281862849f0997e2f844e85a713b507263a614c895d2317e2d5
+    dest_sha256: fa8f04342ef6f53445474485d1dd5c65ffd18a7b2b51ea6b91a4470902c2864f
+    input_fingerprint: f3989ad3f482828675768ac9e3207c2d4fc304bbda5afa4b87de5ac327ed35c4
     template_sources:
     - ".github/workflows/perf-comment.yml.example"
   ".github/workflows/perf.yml":
     recipe: template_source_application_github_workflows_perf_yml
     action: write
-    dest_sha256: 32410816ca56f2e14e9b035b3f186003c295f1c985e242bd6ce1a5da1690144c
-    input_fingerprint: 57edf077c0ef37daaf51af7a8424265b5ea9f9325d927aa28e7437a88e5cc6c8
+    dest_sha256: 555bbe51f5853ae22ce549ee3503243d10313c1a4170432c2f73a73a3f73d44b
+    input_fingerprint: 992dc3cf4afba154207bc48fcd91efa195a56c6e60c5f6812f75f1f21d1d707b
     template_sources:
     - ".github/workflows/perf.yml.example"
   ".github/workflows/ruby-2.4.yml":

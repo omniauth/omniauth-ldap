@@ -1,25 +1,12 @@
 name: Perf
 
-# Performance regression guards: Duel runs the benchmarks in duel/ on the
-# baseline and on this code side by side, and fails if this code is slower.
-# See .duel.rb and https://github.com/sferik/duel-ruby
-
-# The Duel job runs this branch's code, so it only reads. Marking a push
-# passed is a job of its own, which runs none of it, and commenting on a
-# pull request is the Perf comment workflow's.
-permissions:
-  contents: read
-  pull-requests: read # for the pull request's labels (see c.accept_label)
-
 on:
   pull_request:
   merge_group: # (a merge queue's)
   push:
-    branches:
-      - 'main' # (and any other branch to guard, a stable one, say)
+    branches: [main] # (and any other branch to guard, a stable one, say)
   schedule:
     - cron: "0 4 * * *"
-  # Allow manually triggering the workflow.
   workflow_dispatch:
 
 # A pull request's newer push cancels its run, if that's still going, as
@@ -29,55 +16,52 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The Duel job runs the branch's code (its benchmarks too), so it only
+# reads. Commenting on a commit is the Comment on the commit job's, which
+# runs none of it, and commenting on a pull request is the Perf comment
+# workflow's.
+permissions:
+  contents: read
+  pull-requests: read # for the pull request's labels (see c.accept_label)
+
 jobs:
   duel:
-    if: "github.event_name != 'push' || (!contains(github.event.head_commit.message, '[ci skip]') && !contains(github.event.head_commit.message, '[skip ci]'))"
     name: Duel
     runs-on: ubuntu-latest
+    # Duel's own bundle: the perf appraisal (gemfiles/perf.gemfile), which
+    # has the gem, its runtime dependencies, Duel and StackProf, and none
+    # of the project's other development gems.
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/perf.gemfile
     # Whether to comment (post, change or none), the run's status (passed,
-    # failed or neutral), and whether to mark a push passed (true, or
-    # nothing), from Duel.
+    # failed or neutral), whether it passed with a benchmark faster (true,
+    # or nothing), and the branch to mark a push passed on (or nothing),
+    # from Duel.
     outputs:
       comment: ${{ steps.compare.outputs.comment }}
       status: ${{ steps.compare.outputs.status }}
+      faster: ${{ steps.compare.outputs.faster }}
       passed: ${{ steps.compare.outputs.passed }}
-    env: # $BUNDLE_GEMFILE must be set at job level, so it is set for all steps
-      # The perf appraisal: the gemspec's dependencies and Duel (Ruby 3.4 or later)
-      BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/perf.gemfile
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the baseline comes from history, tags included
           persist-credentials: false
-
       # The labels of the pull request (or for a push, of the one that
       # merged it), for c.accept_label in .duel.rb, as a JSON array. They're
       # read as the job runs, and adding the label (or taking it off) runs
-      # the job again: see the Perf comment workflow.
-      # On a schedule, the last commit since the last release that merged a
-      # pull request with the label (ACCEPT_LABEL, as .duel.rb names it):
-      # what that slowed down was accepted, so it's compared with instead.
+      # the job again: see the Perf comment workflow. (On a schedule, Duel
+      # finds the last change merged with the label since the last
+      # release itself.)
       - name: Find the pull request's labels
         id: labels
-        if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'push' || github.event_name == 'schedule'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.event_name == 'push'
         continue-on-error: true # (without them, nothing's accepted)
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           QUEUED: ${{ github.event.merge_group.head_ref }}
-          ACCEPT_LABEL: 'duel: accept'
-          RELEASE_TAGS: "v*"
         run: |
-          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            tag=$(git describe --tags --abbrev=0 --match "$RELEASE_TAGS" HEAD^ 2>/dev/null) || exit 0
-            since=$(TZ=UTC git log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd "$tag")
-            merged=$(gh pr list --repo "$GITHUB_REPOSITORY" --state merged --label "$ACCEPT_LABEL" --search "merged:>=$since" --limit 1000 \
-              --json mergeCommit --jq '.[].mergeCommit.oid')
-            accepted=$(git rev-list "$tag..HEAD" | grep -Fx -m 1 -f <(echo "$merged")) || accepted=
-            echo "accepted=$accepted" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           # (In a merge queue, the last pull request queued, which the queue's
           # branch names: gh-readonly-queue/main/pr-123-<sha>.)
           if [ -n "$QUEUED" ]; then
@@ -90,108 +74,80 @@ jobs:
             labels=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '[.[0].labels[]?.name]')
           fi
           echo "labels=$labels" >> "$GITHUB_OUTPUT"
-
-      # .duel.rb sets c.ruby = :version_file, so each version runs on the Ruby
-      # that its own version file names (.ruby-version, .tool-versions, or
-      # mise.toml, the first that names one, as Duel reads them). When the
-      # baseline's names another Ruby than this one's, install that Ruby too,
-      # and link it where Duel finds it. The baseline is the one the Compare
-      # step uses: the branch it targets for a pull request, a merge queue's
-      # base, the commit before a push (or the last commit Duel passed, if
-      # there is one: see the Mark the commit passed job), the last release
-      # on a schedule (the newest v* tag before HEAD, as Duel finds it, or
-      # ACCEPTED, the last change accepted since then), and where HEAD left
-      # the default branch when run by hand.
+      # This project pins its Ruby in mise.toml (and .duel.rb sets
+      # c.ruby = :version_file), so the job runs the Ruby mise.toml names.
+      - name: Find this code's Ruby
+        id: head
+        run: |
+          ruby=$(awk '/^\[/ { tools = ($0 ~ /^\[tools\]/) } tools && match($0, /^[ \t]*"?ruby"?[ \t]*=[ \t]*[[{]?[ \t]*(version[ \t]*=[ \t]*)?"[^"]+"/) { s = substr($0, RSTART, RLENGTH); sub(/"$/, "", s); sub(/.*"/, "", s); print s; exit }' mise.toml)
+          echo "ruby=${ruby:-default}" >> "$GITHUB_OUTPUT"
+      - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        id: ruby
+        with:
+          ruby-version: ${{ steps.head.outputs.ruby }}
+          bundler-cache: true
+      # Each version runs on the Ruby its own mise.toml names (see
+      # .duel.rb). When the baseline's names another Ruby than this code's,
+      # that one is installed too, with its bundle, and linked where Duel
+      # finds it (as chruby would), and the project's own Ruby, which runs
+      # Duel, comes first again. The baseline is the one the Compare step
+      # compares with, as Duel finds it (duel base). This is Duel's
+      # docs/ci.md recipe, reading mise.toml in place of .ruby-version.
       - name: Find the baseline's Ruby
         id: baseline
         env:
-          BEFORE: ${{ github.event.before }}
-          QUEUE_BASE: ${{ github.event.merge_group.base_sha }}
-          PASSED: origin/duel/passed/${{ github.ref_name }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          ACCEPTED: ${{ steps.labels.outputs.accepted }}
+          # (On a schedule, for the last change a label accepted since the
+          # last release, which Duel finds with gh.)
+          GH_TOKEN: ${{ github.event_name == 'schedule' && github.token || '' }}
         run: |
-          case "$GITHUB_EVENT_NAME" in
-            pull_request) base="origin/$GITHUB_BASE_REF" ;;
-            push)
-              base=$BEFORE
-              if git merge-base --is-ancestor "$PASSED" HEAD 2>/dev/null; then base=$PASSED; fi ;;
-            merge_group) base=$QUEUE_BASE ;;
-            schedule) base=${ACCEPTED:-$(git describe --tags --abbrev=0 --match 'v*' HEAD^ 2>/dev/null)} || base= ;;
-            *) base=$(git merge-base HEAD "origin/$DEFAULT_BRANCH" 2>/dev/null) || base= ;;
-          esac
-          ruby_of() {
-            for file in .ruby-version .tool-versions mise.toml .mise.toml; do
-              text=$(git show "$1:$file" 2>/dev/null) || continue
-              case "$file" in
-                .ruby-version) version=$(printf '%s\n' "$text" | awk 'NF { print $1; exit }') ;;
-                .tool-versions) version=$(printf '%s\n' "$text" | awk '$1 == "ruby" { print $2; exit }') ;;
-                *) version=$(printf '%s\n' "$text" | awk '/^\[/ { tools = ($0 ~ /^\[tools\]/) } tools && match($0, /^[ \t]*"?ruby"?[ \t]*=[ \t]*[[{]?[ \t]*(version[ \t]*=[ \t]*)?"[^"]+"/) { s = substr($0, RSTART, RLENGTH); sub(/"$/, "", s); sub(/.*"/, "", s); print s; exit }') ;;
-              esac
-              if [ -n "$version" ]; then
-                echo "$version"
-                return
-              fi
-            done
-          }
-          head_ruby=$(ruby_of HEAD)
+          base=$(bundle exec duel base)
+          # (None where the commit has no mise.toml, or it names no Ruby.)
+          ruby_of() { git show "$1:./mise.toml" 2>/dev/null | awk '/^\[/ { tools = ($0 ~ /^\[tools\]/) } tools && match($0, /^[ \t]*"?ruby"?[ \t]*=[ \t]*[[{]?[ \t]*(version[ \t]*=[ \t]*)?"[^"]+"/) { s = substr($0, RSTART, RLENGTH); sub(/"$/, "", s); sub(/.*"/, "", s); print s; exit }' || true; }
           ruby=
-          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+          # (None without a baseline: a branch's first push, or no release yet.)
+          if [ -n "$base" ]; then
             ruby=$(ruby_of "$base")
-            [ "$ruby" = "$head_ruby" ] && ruby=
+            [ "$ruby" = "$(ruby_of HEAD)" ] && ruby=
           fi
-          echo "head_ruby=$head_ruby" >> "$GITHUB_OUTPUT"
           echo "ruby=$ruby" >> "$GITHUB_OUTPUT"
-
-      - name: Setup the baseline's Ruby
+      - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
         id: baseline-ruby
         if: steps.baseline.outputs.ruby != ''
-        uses: appraisal-rb/setup-ruby-flash@1c8e0eda57156689b08781674fdca1d913f3c03f # v2.18
         with:
           ruby-version: ${{ steps.baseline.outputs.ruby }}
           # The bundle for this Ruby too, which the baseline's workers load.
           # (Gems installed for one Ruby version don't load on another.)
           bundler-cache: true
-          manual-compatibility-bundle: true
-          gem-install-retries: 7
-
       - name: Link the baseline's Ruby where Duel finds it
         if: steps.baseline.outputs.ruby != ''
         env:
           PREFIX: ${{ steps.baseline-ruby.outputs.ruby-prefix }}
+          RUBY_PREFIX: ${{ steps.ruby.outputs.ruby-prefix }}
         run: |
+          # (The project's own Ruby first again, for the steps after: it
+          # runs Duel.)
+          echo "$RUBY_PREFIX/bin" >> "$GITHUB_PATH"
           mkdir -p ~/.rubies
           ln -sfn "$PREFIX" ~/.rubies/ruby-"$("$PREFIX/bin/ruby" -e 'print RUBY_VERSION')"
-
-      # The candidate's Ruby, extracted from HEAD's version file by ruby_of
-      # above (same file Duel reads, scoped to [tools] in mise.toml so task
-      # lines mentioning ruby cannot corrupt setup-ruby-flash's default parser).
-      - name: Setup Ruby & RubyGems
-        uses: appraisal-rb/setup-ruby-flash@1c8e0eda57156689b08781674fdca1d913f3c03f # v2.18
-        with:
-          ruby-version: ${{ steps.baseline.outputs.head_ruby || 'default' }}
-          bundler-cache: true
-          manual-compatibility-bundle: true
-          gem-install-retries: 7
-
       # Against the branch it targets for a pull request, the queue's base
       # for a merge queue, what was there before for a push (or as
       # c.push_base in .duel.rb says, the last commit Duel passed), and the
-      # last release on a schedule (slow creep). Duel adds its report to
+      # last release on a schedule (slow creep), as Duel finds them, from
+      # the run's event. Duel adds its report to
       # the job's summary, writes it to duel.md for the comment, and sets
       # the step's outputs to say whether to comment, as c.comment in
       # .duel.rb says, whatever the outcome.
       - name: Compare
         id: compare
         env:
-          DUEL_BASE: ${{ github.event_name == 'schedule' && 'last-release' || github.event_name == 'push' && github.event.before || github.event_name == 'merge_group' && github.event.merge_group.base_sha || '' }}
           # (Run by hand, it compares anyway: with nothing changed, the code
           # with itself, which checks the setup.)
           DUEL_FORCE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
           DUEL_LABELS: ${{ steps.labels.outputs.labels }}
-          DUEL_ACCEPTED: ${{ steps.labels.outputs.accepted }}
+          # (On a schedule, for the last change a label accepted since the
+          # last release, which Duel finds with gh.)
+          GH_TOKEN: ${{ github.event_name == 'schedule' && github.token || '' }}
         run: bundle exec duel --markdown "$RUNNER_TEMP/duel/duel.md"
-
       # For a pull request, what Duel said, for the Perf comment workflow,
       # which can't see this job's outputs.
       - name: Say whether to comment
@@ -200,11 +156,11 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           COMMENT: ${{ steps.compare.outputs.comment }}
           STATUS: ${{ steps.compare.outputs.status }}
+          FASTER: ${{ steps.compare.outputs.faster }}
         run: |
           mkdir -p "$RUNNER_TEMP/duel"
-          printf 'pr=%s\ncomment=%s\nstatus=%s\n' "$PR" "$COMMENT" "$STATUS" > "$RUNNER_TEMP/duel/comment.env"
-
-      # The report, for the comments
+          printf 'pr=%s\ncomment=%s\nstatus=%s\nfaster=%s\n' "$PR" "$COMMENT" "$STATUS" "$FASTER" > "$RUNNER_TEMP/duel/comment.env"
+      # The report, for the comments.
       - name: Keep the report
         if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'push') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -214,14 +170,51 @@ jobs:
           if-no-files-found: ignore # none when Duel didn't get to compare
           retention-days: 1
 
+  # The report, as a new comment on a pushed commit, which notifies its
+  # author, when Duel says to, as for a pull request (see the Perf comment
+  # workflow). It does only where a regression in a push passes, with
+  # c.fail_on = :pull_requests in .duel.rb, so the comment says what the
+  # check doesn't. Its last comment is the last one on any commit. This
+  # job checks nothing out and runs none of the code.
+  commit-comment:
+    name: Comment on the commit
+    needs: duel
+    if: ${{ !cancelled() && github.event_name == 'push' && (needs.duel.outputs.comment == 'post' || needs.duel.outputs.comment == 'change') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to comment on the commit with the report
+    steps:
+      - name: Get the report
+        id: report
+        continue-on-error: true # there's none when the Duel job failed before comparing
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: duel-report
+          path: ${{ runner.temp }}/report
+      - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        if: steps.report.outcome == 'success'
+        with:
+          ruby-version: ruby
+      # Duel's own code, from RubyGems (none of the push's).
+      - name: Comment on the commit
+        if: steps.report.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DUEL_COMMENT: ${{ needs.duel.outputs.comment }}
+          DUEL_STATUS: ${{ needs.duel.outputs.status }}
+          DUEL_FASTER: ${{ needs.duel.outputs.faster }}
+        run: |
+          gem install duel --version '0.4.0' --no-document
+          duel comment --report "$RUNNER_TEMP/report" --commit "$GITHUB_SHA" --marker 'duel'
+
   # With c.push_base = :last_passed in .duel.rb, a push is compared with
   # the last commit Duel passed, which a branch marks (each branch pushed
   # has its own), so slowdowns too small for any one push to fail add up
-  # until they fail one. This job moves the branch to a push that passed
-  # (or makes it), but never back: where a newer push's run moved it
-  # first, it stays. It checks nothing out and runs none of the code. To
-  # accept a regression, move the branch yourself (for main, git push
-  # origin main:duel/passed/main).
+  # until they fail one. This job moves the branch (as Duel names it) to
+  # a push that passed (or makes it), but never back: where a newer
+  # push's run moved it first, it stays. It checks nothing out and runs
+  # none of the code. To accept a regression, move the branch yourself
+  # (for main, git push origin main:duel/passed/main).
   passed:
     name: Mark the commit passed
     needs: duel
@@ -232,47 +225,61 @@ jobs:
     concurrency:
       group: ${{ github.workflow }}-passed-${{ github.ref_name }}
       cancel-in-progress: false
-    if: ${{ !cancelled() && github.event_name == 'push' && needs.duel.outputs.passed == 'true' }}
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.duel.outputs.passed != '' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write # to move the branch
     steps:
+      - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        with:
+          ruby-version: ruby
+      # Duel's own code, from RubyGems (none of the push's).
       - name: Move the branch to the commit
         env:
           GH_TOKEN: ${{ github.token }}
-          BRANCH: duel/passed/${{ github.ref_name }}
+          BRANCH: ${{ needs.duel.outputs.passed }}
         run: |
-          # (Git can't make a branch where another's name is a folder of its
-          # name: a branch named duel blocks duel/passed/main. If one does,
-          # this names it.)
-          blocked() {
-            prefix=$BRANCH
-            while [ "${prefix%/*}" != "$prefix" ]; do
-              prefix=${prefix%/*}
-              if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$prefix" > /dev/null 2>&1; then
-                echo "::error::The branch $prefix keeps Duel from making $BRANCH, as Git can't have both. Delete it (git push origin --delete $prefix), or rename it."
-              fi
-            done
-            exit 1
-          }
-          # (Forward: GitHub moves it only where it's behind the push. Where
-          # there's no branch, and making it fails, it looks once more, as
-          # something else may have made it: a push of it, say.)
-          for _ in 1 2; do
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" -f sha="$GITHUB_SHA" > /dev/null 2>&1 && exit 0
-            at=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --jq .object.sha 2>/dev/null) || at=
-            [ -n "$at" ] && break
-            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$GITHUB_SHA" > /dev/null && exit 0
-          done
-          [ -n "$at" ] || blocked
-          compared=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$at" --jq .status 2>&1) || case "$compared" in
-            # (GitHub can't compare commits with no history in common.)
-            *"No common ancestor"*) compared=unrelated ;;
-          esac
-          case "$compared" in
-            # (A newer push's run moved it, or this one's did, run again.)
-            ahead | identical) ;;
-            # (History rewritten, a force push's, say, or replaced: moved anyway.)
-            diverged | behind | unrelated) gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" -f sha="$GITHUB_SHA" -F force=true > /dev/null ;;
-            *) echo "::error::Couldn't compare $BRANCH with this push: $compared" && exit 1 ;;
-          esac
+          gem install duel --version '0.4.0' --no-document
+          duel mark-passed "$BRANCH"
+
+  # Duel's badge, for the README: green (perf guarded), red (perf
+  # regressed) or grey (not measured), as the last push to the default
+  # branch that Duel compared left it. It's red where Duel failed the push
+  # or found a regression, even one that passed (with
+  # c.fail_on = :pull_requests in .duel.rb), and grey where the Duel job
+  # failed before Duel could judge the push (its runner ran out of memory,
+  # say). A push with nothing to compare leaves it as it was, and so does
+  # a run for an older push than the badge's. This job writes the badge,
+  # alone, to a branch of its own, which the README shows:
+  #
+  #   [![Duel](https://raw.githubusercontent.com/OWNER/REPO/duel/badge/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/perf.yml)
+  #
+  # It checks nothing out, runs none of the code, and fetches nothing.
+  badge:
+    name: Update the badge
+    needs: duel
+    # One at a time, so that one run's check of which push the badge
+    # shows can't interleave with another run's write (a push's run
+    # doesn't wait for the one before it). A badge job that's running is
+    # never cancelled, and one that's waiting gives way to a newer push's,
+    # whose result the badge should show anyway.
+    concurrency:
+      group: ${{ github.workflow }}-badge
+      cancel-in-progress: false
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref_name == github.event.repository.default_branch && (needs.duel.result == 'failure' || needs.duel.outputs.status == 'passed' || needs.duel.outputs.status == 'failed') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to move the badge's branch
+    steps:
+      - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
+        with:
+          ruby-version: ruby
+      # Duel's own code, from RubyGems (none of the push's).
+      - name: Update the badge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.duel.result }}
+          STATUS: ${{ needs.duel.outputs.status }}
+        run: |
+          gem install duel --version '0.4.0' --no-document
+          duel badge duel/badge --status "$STATUS" --result "$RESULT"

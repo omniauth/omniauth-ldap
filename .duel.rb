@@ -28,8 +28,4 @@ Duel.configure do |c|
 
   # A pull request with this label accepts a regression.
   c.accept_label = "duel: accept"
-
-  # Compare pushes with the last commit Duel passed, so small regressions
-  # accumulate. To accept one, run: git push origin main:duel/passed/main
-  c.push_base = :last_passed
 end

@@ -512,6 +512,14 @@ files:
   .github:
     copilot_instructions.md:
       strategy: accept_template
+    workflows:
+      # Duel's own workflows, from `duel init --standalone --badge` (Duel
+      # 0.4.0), with the baseline's Ruby read from mise.toml. kettle-jem's
+      # template predates Duel 0.4.0's comment and badge jobs.
+      perf.yml:
+        strategy: keep_destination
+      perf-comment.yml:
+        strategy: keep_destination
   gemfiles:
     modular:
       templating.gemfile:

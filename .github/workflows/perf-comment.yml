@@ -29,6 +29,12 @@ on:
   pull_request_target:
     types: [labeled, unlabeled]
 
+# Each Perf run's report has a run of its own, which nothing cancels, and
+# a pull request's label changes run in turn.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.workflow_run.id }}
+  cancel-in-progress: false
+
 permissions: {}
 
 jobs:
@@ -49,7 +55,7 @@ jobs:
           path: ${{ runner.temp }}/report
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
-      - uses: appraisal-rb/setup-ruby-flash@1c8e0eda57156689b08781674fdca1d913f3c03f # v2.18
+      - uses: ruby/setup-ruby@f9c4492e86def3e644ab32a0ef185eda5b0c20d0 # v1.342.0
         if: steps.report.outcome == 'success'
         with:
           ruby-version: ruby
@@ -61,7 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          gem install duel --version '~> 0.1.8' --no-document
+          gem install duel --version '0.4.0' --no-document
           duel comment --report "$RUNNER_TEMP/report" --head "$HEAD_SHA" --marker 'duel'
 
   again:
