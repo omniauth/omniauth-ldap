@@ -81,7 +81,14 @@ module OmniAuth
 
       # For OmniAuth >= 2.0 the default allowed request method is POST only.
       # Ensure the strategy follows that default so GET /auth/:provider returns 404 as expected in tests.
-      option(:request_methods, OMNIAUTH_GTE_V2 ? [:post] : [:get, :post])
+      # :nocov:
+      # Only one side of this runs per OmniAuth version, and the coverage job runs on 2.x.
+      if OMNIAUTH_GTE_V2
+        option(:request_methods, [:post])
+      else
+        option(:request_methods, [:get, :post])
+      end
+      # :nocov:
 
       # Default LDAP connection options / behavior
       option :port, 389
@@ -369,7 +376,7 @@ module OmniAuth
       #
       # @return [void]
       def log_header_auth_warning
-        logger = OmniAuth.config.respond_to?(:logger) ? OmniAuth.config.logger : nil
+        logger = OmniAuth.config.logger
         return unless logger && logger.respond_to?(:warn)
 
         logger.warn("[omniauth-ldap] SECURITY WARNING: header_auth is enabled. This trusts upstream authentication completely; only enable it behind a trusted proxy that strips client-supplied identity headers.")

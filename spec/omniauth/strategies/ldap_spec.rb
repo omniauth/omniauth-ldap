@@ -352,6 +352,35 @@ description: omniauth-ldap
         expect(policy[:raw]).to eq(ctrl)
       end
 
+      it "skips the password policy env when the adaptor exposes no policy readers" do
+        allow(@adaptor).to receive(:password_policy).and_return(true)
+
+        post("/auth/ldap/callback", {username: "ping", password: "password"})
+
+        expect(last_response).not_to be_redirect
+        expect(last_request.env).not_to have_key("omniauth.ldap.password_policy")
+      end
+
+      it "attaches only the operation result when there is no policy control" do
+        allow(@adaptor).to receive(:password_policy).and_return(true)
+        op = double("op", code: 0, message: "Success")
+        allow(@adaptor).to receive_messages(last_password_policy_response: nil, last_operation_result: op)
+
+        post("/auth/ldap/callback", {username: "ping", password: "password"})
+
+        expect(last_request.env["omniauth.ldap.password_policy"]).to eq(raw: nil, operation: {code: 0, message: "Success"})
+      end
+
+      it "leaves out policy fields the control and operation result don't provide" do
+        allow(@adaptor).to receive(:password_policy).and_return(true)
+        ctrl = double("ppolicy", error: :changeAfterReset)
+        allow(@adaptor).to receive_messages(last_password_policy_response: ctrl, last_operation_result: Object.new)
+
+        post("/auth/ldap/callback", {username: "ping", password: "password"})
+
+        expect(last_request.env["omniauth.ldap.password_policy"]).to eq(raw: ctrl, error: :changeAfterReset, operation: {code: nil, message: nil})
+      end
+
       it "uses equals filter when :filter is not configured" do
         allow(@adaptor).to receive(:filter).and_return(nil)
         expect(Net::LDAP::Filter).to receive(:equals).with(@adaptor.uid, "ping").and_call_original
@@ -686,6 +715,16 @@ uid: alice
       expect(logger).to have_received(:warn).with(/SECURITY WARNING: header_auth is enabled/)
     end
 
+    it "skips the security warning when the logger can't warn" do
+      logger = double("logger", debug: nil, info: nil, error: nil)
+      allow(OmniAuth.config).to receive(:logger).and_return(logger)
+      allow(@adaptor).to receive(:connection).and_return(connection_returning(nil))
+
+      post "/auth/ldap/callback", nil, tls_env("REMOTE_USER" => "alice")
+
+      expect(last_response.headers["Location"]).to include("invalid_credentials")
+    end
+
     it "applies name_proc and filter mapping when provided" do
       # search result
       entry = Net::LDAP::Entry.from_single_ldif_string(%(dn: cn=alice, dc=example, dc=com
@@ -784,6 +823,16 @@ telephonenumber: 555-555-5555
         # mobile remains available as well
         expect(auth.info.mobile).to eq "444-444-4444"
       end
+    end
+  end
+
+  describe ".map_user" do
+    it "ignores mapping values of an unsupported type" do
+      entry = Net::LDAP::Entry.from_single_ldif_string(%(dn: cn=alice, dc=example, dc=com
+uid: alice
+))
+
+      expect(described_class.map_user({"nickname" => "uid", "weird" => 42}, entry)).to eq("nickname" => "alice")
     end
   end
 end

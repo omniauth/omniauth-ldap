@@ -295,6 +295,20 @@ RSpec.describe OmniAuth::LDAP::Adaptor do
       expect(initial_credential).to eq("type1")
       expect(challenge_response.call("challenge")).to eq("serialized")
     end
+
+    it "leaves the NTLM target name alone when the bind DN has no domain" do
+      type2 = double("type2")
+      type3 = double("type3", serialize: "serialized")
+      allow(Net::NTLM::Message).to receive(:parse).and_return(type2)
+      allow(type2).to receive(:response).and_return(type3)
+      allow(type2).to receive(:target_name=)
+
+      _, challenge_response = adaptor.send(:sasl_bind_setup_gss_spnego, {username: "user", password: "pw"})
+
+      expect(challenge_response.call("challenge")).to eq("serialized")
+      expect(type2).to have_received(:response).with({user: "user", password: "pw"}, {ntlmv2: true})
+      expect(type2).not_to have_received(:target_name=)
+    end
   end
 
   describe "bind_as" do
@@ -424,6 +438,80 @@ RSpec.describe OmniAuth::LDAP::Adaptor do
       allow(adaptor.connection).to receive(:search).with(args).and_return(nil)
       expect(adaptor.connection).not_to receive(:bind)
       expect { adaptor.bind_as(args) }.to raise_error described_class::ConnectionError
+    end
+  end
+
+  describe "bind_as edge cases" do
+    let(:args) { {filter: Net::LDAP::Filter.eq("uid", "u"), password: "p", size: 1} }
+    let(:entry) { Struct.new(:dn).new("cn=u,dc=example,dc=com") }
+    let(:base_config) { {host: "127.0.0.1", port: 389, encryption: "plain", base: "dc=example,dc=com", uid: "uid"} }
+
+    def stub_connection(adaptor, search_result:, bind_result: true)
+      conn = double("ldap connection")
+      allow(conn).to receive(:open).and_yield(conn)
+      allow(conn).to receive_messages(search: search_result, bind: bind_result, get_operation_result: nil)
+      adaptor.instance_variable_set(:@connection, conn)
+      conn
+    end
+
+    it "returns false without binding when the search finds nothing" do
+      adaptor = described_class.new(base_config)
+      conn = stub_connection(adaptor, search_result: [])
+
+      expect(adaptor.bind_as(args)).to be false
+      expect(conn).not_to have_received(:bind)
+    end
+
+    it "returns false without binding when the entry has no DN" do
+      adaptor = described_class.new(base_config)
+      conn = stub_connection(adaptor, search_result: [Struct.new(:dn).new(nil)])
+
+      expect(adaptor.bind_as(args)).to be false
+      expect(conn).not_to have_received(:bind)
+    end
+
+    it "returns false when the bind is rejected" do
+      adaptor = described_class.new(base_config)
+      stub_connection(adaptor, search_result: [entry], bind_result: false)
+
+      expect(adaptor.bind_as(args)).to be false
+    end
+
+    it "calls a callable password before binding" do
+      adaptor = described_class.new(base_config)
+      conn = stub_connection(adaptor, search_result: [entry])
+
+      expect(adaptor.bind_as(args.merge(password: -> { "from-proc" }))).to eq entry
+      expect(conn).to have_received(:bind).with(method: :simple, username: entry.dn, password: "from-proc")
+    end
+
+    it "binds with no arguments when no SASL mechanism is supported, even with password policy on" do
+      adaptor = described_class.new(base_config.merge(try_sasl: true, sasl_mechanisms: ["UNSUPPORTED"], bind_dn: "bind_dn", password: "pw", password_policy: true))
+      conn = stub_connection(adaptor, search_result: [entry])
+
+      expect(adaptor.bind_as(args)).to eq entry
+      expect(conn).to have_received(:bind).with(no_args)
+    end
+
+    it "skips password policy capture when the connection can't report operation results" do
+      adaptor = described_class.new(base_config.merge(password_policy: true))
+      conn = double("ldap connection")
+      allow(conn).to receive(:open).and_yield(conn)
+      allow(conn).to receive_messages(search: [entry], bind: true)
+      adaptor.instance_variable_set(:@connection, conn)
+
+      expect(adaptor.bind_as(args)).to eq entry
+      expect(adaptor.last_operation_result).to be_nil
+    end
+
+    it "ignores response controls that aren't a password policy control" do
+      adaptor = described_class.new(base_config.merge(password_policy: true))
+      conn = stub_connection(adaptor, search_result: [entry])
+      other = Struct.new(:oid).new("1.2.3.4")
+      allow(conn).to receive(:get_operation_result).and_return(Struct.new(:controls).new([other]))
+
+      expect(adaptor.bind_as(args)).to eq entry
+      expect(adaptor.last_password_policy_response).to be_nil
     end
   end
 end

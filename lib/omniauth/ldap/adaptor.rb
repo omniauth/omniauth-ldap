@@ -275,7 +275,7 @@ module OmniAuth
 
         {
           method: translated_method,
-          tls_options: tls_options(translated_method)
+          tls_options: tls_options
         }
       end
 
@@ -299,11 +299,8 @@ module OmniAuth
 
       # Build TLS options from explicit :tls_options configuration.
       #
-      # @param translated_method [Symbol] the normalized encryption method
       # @return [Hash] a hash suitable for passing as :tls_options
-      def tls_options(translated_method)
-        return {} if translated_method.nil? # (plain)
-
+      def tls_options
         options = default_options
 
         if @tls_options
