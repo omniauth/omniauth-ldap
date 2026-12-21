@@ -621,7 +621,7 @@ appreciate it if you suggest to your company to become a omniauth sponsor.**
 
 The gem's declared runtime compatibility floor is MRI Ruby 2.2.0+, with concordant releases of JRuby and TruffleRuby.
 CI workflows and Appraisals are generated for MRI Ruby 2.4+.
-The current MRI CI lane runs on Linux and macOS.
+The current MRI CI lane runs on Linux.
 The test floor is configured by `ruby.test_minimum` in `.structuredmerge/kettle-jem.yml`.
 When it is higher than the runtime floor, older runtime-compatible Rubies are
 not covered by the generated CI or Appraisal matrix.
