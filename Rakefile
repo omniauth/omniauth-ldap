@@ -6,7 +6,7 @@
 # kettle-jem will then preserve content between those markers across template runs.
 # kettle-jem:unfreeze
 
-# omniauth-ldap Rakefile v7.1.45 - 2026-11-30
+# omniauth-ldap Rakefile v8.0.6 - 2026-12-21
 # Ruby 2.3 (Safe Navigation) or higher required
 #
 # See LICENSE.md for license information.

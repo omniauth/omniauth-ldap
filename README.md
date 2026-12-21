@@ -571,14 +571,6 @@ We welcome both individual and corporate sponsors! We also offer a
 wide array of funding channels to account for your preferences.
 Currently, [GitHub Sponsors][🖇sponsor], and [Liberapay][⛳liberapay] are our preferred funding platforms.
 
-### Corporate Sponsorship
-
-<!-- kettle-sponsors:cards:start -->
-<!-- kettle-sponsors:cards:end -->
-
-**If you're working in a company that's making significant use of omniauth tools we'd
-appreciate it if you suggest to your company to become a omniauth sponsor.**
-
 ### Individual Support
 
 You can support the development of omniauth tools via
@@ -600,6 +592,14 @@ To join the community or get help, use the RubyForum or Discord. You can send su
 
 [![Ruby Users Forum][✉️ruby-forum-img]][✉️ruby-forum] [![Live Chat on Discord][✉️discord-invite-img-ftb]][✉️discord-invite]
 
+## 🏢 Corporate Sponsorship
+
+<!-- kettle-sponsors:cards:start -->
+<!-- kettle-sponsors:cards:end -->
+
+**If you're working in a company that's making significant use of omniauth tools we'd
+appreciate it if you suggest to your company to become a omniauth sponsor.**
+
 ## 💡 Info you can shake a stick at
 
 | Tokens to Remember | [![Gem name][⛳️name-img]][⛳️gem-name] [![Gem namespace][⛳️namespace-img]][⛳️gem-namespace] |
@@ -612,7 +612,7 @@ To join the community or get help, use the RubyForum or Discord. You can send su
 | Support & Community | [![Join Me on Daily.dev's RubyFriends][✉️ruby-friends-img]][✉️ruby-friends] [![Get help from RubyForum][✉️ruby-forum-img]][✉️ruby-forum] [![Live Chat on Discord][✉️discord-invite-img-ftb]][✉️discord-invite] [![Get help from me on Upwork][👨🏼‍🏫expsup-upwork-img]][👨🏼‍🏫expsup-upwork] [![Get help from me on Codementor][👨🏼‍🏫expsup-codementor-img]][👨🏼‍🏫expsup-codementor] |
 | Source | [![Source on GitLab.com][📜src-gl-img]][📜src-gl] [![Source on CodeBerg.org][📜src-cb-img]][📜src-cb] [![Source on GitHub.com][📜src-gh-img]][📜src-gh] [![The best SHA: dQw4w9WgXcQ!][🧮kloc-img]][🧮kloc] |
 | Documentation | [![Current release on RubyDoc.info][📜docs-cr-rd-img]][🚎yard-current] [![YARD on Galtzo.com][📜docs-head-rd-img]][🚎yard-head] [![Maintainer Blog][🚂maint-blog-img]][🚂maint-blog] [![GitLab Wiki][📜gl-wiki-img]][📜gl-wiki] [![GitHub Wiki][📜gh-wiki-img]][📜gh-wiki] |
-| Compliance | [![License: MIT][📄license-img]][📄license] [![Apache license compatibility: Category A][📄license-compat-img]][📄license-compat] [![📄ilo-declaration-img]][📄ilo-declaration] [![Security Policy][🔐security-img]][🔐security] [![Contributor Covenant 2.1][🪇conduct-img]][🪇conduct] [![SemVer 2.0.0][📌semver-img]][📌semver] |
+| Compliance | [![License: MIT][📄license-img]][📄license] [![Apache license compatibility: Category A][📄license-compat-img]][📄license-compat] [![📄ilo-declaration-img]][📄ilo-declaration] [![Security Policy][🔐security-img]][🔐security] [![Contributor Covenant 3.0][🪇conduct-img]][🪇conduct] [![SemVer 2.0.0][📌semver-img]][📌semver] |
 | Style | [![Enforced Code Style Linter][💎rlts-img]][💎rlts] [![Keep-A-Changelog 1.0.0][📗keep-changelog-img]][📗keep-changelog] [![Gitmoji Commits][📌gitmoji-img]][📌gitmoji] [![Compatibility appraised by: appraisal2][💎appraisal2-img]][💎appraisal2] |
 | Maintainer 🎖️ | [![Follow Me on LinkedIn][💖🖇linkedin-img]][💖🖇linkedin] [![Follow Me on Ruby.Social][💖🐘ruby-mast-img]][💖🐘ruby-mast] [![Follow Me on Bluesky][💖🦋bluesky-img]][💖🦋bluesky] [![Contact Maintainer][🚂maint-contact-img]][🚂maint-contact] [![My technical writing][💖💁🏼‍♂️devto-img]][💖💁🏼‍♂️devto] |
 | `...` 💖 | [![Find Me on WellFound:][💖✌️wellfound-img]][💖✌️wellfound] [![Find Me on CrunchBase][💖💲crunchbase-img]][💖💲crunchbase] [![My LinkTree][💖🌳linktree-img]][💖🌳linktree] [![More About Me][💖💁🏼‍♂️aboutme-img]][💖💁🏼‍♂️aboutme] [🧊][💖🧊berg] [🐙][💖🐙hub] [🛖][💖🛖hut] [🧪][💖🧪lab] |
@@ -668,10 +668,6 @@ I've summarized my thoughts in [this blog post](https://dev.to/galtzo/hostile-ta
 
 ### Enterprise Support
 
-[![Lifted through Tidelift](https://tidelift.com/badges/package/rubygems/omniauth-ldap)][🏙️entsup-tidelift-sonar]
-
-Lifted through Tidelift, part of [Sonar][🏙️entsup-tidelift-sonar].
-
 For enterprise support from the maintainer, use [Upwork][👨🏼‍🏫expsup-upwork] or [CodeMentor][👨🏼‍🏫expsup-codementor].
 
 Other support channels:
@@ -712,7 +708,7 @@ See [CONTRIBUTING.md][🤝contributing].
 ### 🪇 Code of Conduct
 
 Everyone interacting with this project's codebases, issue trackers,
-chat rooms and mailing lists agrees to follow the [![Contributor Covenant 2.1][🪇conduct-img]][🪇conduct].
+chat rooms and mailing lists agrees to follow the [![Contributor Covenant 3.0][🪇conduct-img]][🪇conduct].
 
 ## 🌈 Contributors
 
@@ -761,19 +757,34 @@ See [LICENSE.md][📄license] for the official copyright notice.
 <summary>Copyright holders</summary>
 
 - Copyright (c) 2011 Hubert
-- Copyright (c) 2011-2013 Ping Yu
+- Copyright (c) 2011 Ivan Jovanovic
+- Copyright (c) 2011 Jonathan Jackson
+- Copyright (c) 2011 Kevin Rohrbaugh
+- Copyright (c) 2011 Michael Bleigh
+- Copyright (c) 2011-2014 Ping Yu
 - Copyright (c) 2012 angel brown
 - Copyright (c) 2012 Dmitriy Dzema
-- Copyright (c) 2012 Dmitriy Zaporozhets
+- Copyright (c) 2012-2015, 2017 Dmitriy Zaporozhets
 - Copyright (c) 2012 Pat Thoyts
 - Copyright (c) 2012 Rashit Azizbaev
 - Copyright (c) 2012 Samuel de Framond
 - Copyright (c) 2012 Terry Tai
+- Copyright (c) 2013 Christian Höltje
+- Copyright (c) 2013 David Aguilar
+- Copyright (c) 2013 Jordi Massaguer Pla
+- Copyright (c) 2013 Leonardo Andres Garcia Crespo
+- Copyright (c) 2013 Robert C. Sheets
+- Copyright (c) 2013 Ryan Hattam
 - Copyright (c) 2014 David Benko
+- Copyright (c) 2014 Jacob Vosmaer
 - Copyright (c) 2014 Jakub Jirutka
+- Copyright (c) 2014 Jan Bessai
 - Copyright (c) 2014 Jason Hollingsworth
 - Copyright (c) 2014 Mack Talcott
-- Copyright (c) 2016-2019 Drew Blessing
+- Copyright (c) 2014 Nils Caspar
+- Copyright (c) 2015, 2017 Douwe Maan
+- Copyright (c) 2015 kirolous
+- Copyright (c) 2016-2019, 2022, 2025 Drew Blessing
 - Copyright (c) 2016 Julian Kniephoff
 - Copyright (c) 2016 Mike Tierney
 - Copyright (c) 2016 Sasha Kotlyar
@@ -782,7 +793,11 @@ See [LICENSE.md][📄license] for the official copyright notice.
 - Copyright (c) 2018 tmilewski
 - Copyright (c) 2022 Finn Bacall
 - Copyright (c) 2022 Stan Hu
+- Copyright (c) 2022 Thong Kuah
+- Copyright (c) 2024 Aboobacker MK
+- Copyright (c) 2025 Hakeem Abdul-Razak
 - Copyright (c) 2025-2026 Peter H. Boling
+- Copyright (c) 2026 Erik Berlin
 
 </details>
 
@@ -851,7 +866,6 @@ Thanks for RTFM. ☺️
 [💖🐙hub]: https://github.org/pboling
 [💖🛖hut]: https://sr.ht/~galtzo/
 [💖🧪lab]: https://gitlab.com/pboling
-[🏙️entsup-tidelift-sonar]: https://blog.tidelift.com/tidelift-joins-sonar
 [👨🏼‍🏫expsup-upwork]: https://www.upwork.com/freelancers/~014942e9b056abdf86?mp_source=share
 [👨🏼‍🏫expsup-upwork-img]: https://img.shields.io/badge/UpWork-13544E?style=for-the-badge&logo=Upwork&logoColor=white
 [👨🏼‍🏫expsup-codementor]: https://www.codementor.io/peterboling?utm_source=github&utm_medium=button&utm_term=peterboling&utm_campaign=github
@@ -945,7 +959,7 @@ Thanks for RTFM. ☺️
 [🖐contributors-img]: https://contrib.rocks/image?repo=omniauth/omniauth-ldap
 [🚎contributors-gl]: https://gitlab.com/omniauth/omniauth-ldap/-/graphs/main
 [🪇conduct]: https://github.com/omniauth/omniauth-ldap/blob/main/CODE_OF_CONDUCT.md
-[🪇conduct-img]: https://img.shields.io/badge/Contributor_Covenant-2.1-259D6C.svg
+[🪇conduct-img]: https://img.shields.io/badge/Contributor_Covenant-3.0-259D6C.svg
 [📌pvc]: http://guides.rubygems.org/patterns/#pessimistic-version-constraint
 [📌semver]: https://semver.org/spec/v2.0.0.html
 [📌semver-img]: https://img.shields.io/badge/semver-2.0.0-259D6C.svg?style=flat
@@ -980,6 +994,7 @@ Thanks for RTFM. ☺️
 [💎d-in-dvcs]: https://railsbling.com/posts/dvcs/put_the_d_in_dvcs/
 
 <!-- kettle-jem:metadata:start -->
+
 | Field | Value |
 |---|---|
 | Package | omniauth-ldap |
@@ -988,4 +1003,5 @@ Thanks for RTFM. ☺️
 | Source | https://github.com/omniauth/omniauth-ldap |
 | License | `MIT` |
 | Funding | https://github.com/sponsors/pboling, https://ko-fi.com/pboling, https://liberapay.com/pboling/donate, https://thanks.dev/u/gh/pboling, https://www.buymeacoffee.com/pboling |
+
 <!-- kettle-jem:metadata:end -->
