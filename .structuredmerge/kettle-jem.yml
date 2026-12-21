@@ -501,6 +501,11 @@ files:
     strategy: accept_template
     preference: destination
     add_template_only_nodes: true
+  sig:
+    omniauth:
+      # Hand-written Adaptor and strategy signatures, not a generated stub.
+      ldap.rbs:
+        strategy: keep_destination
   .github:
     copilot_instructions.md:
       strategy: accept_template
