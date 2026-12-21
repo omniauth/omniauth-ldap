@@ -8,6 +8,7 @@ template_state:
     last_entry_date: '2026-12-17'
   maintenance_changelog:
     kettle-jem/template:
+    - ".duel.rb"
     - ".git-hooks/commit-msg"
     - ".git-hooks/commit-subjects-goalie.txt"
     - ".git-hooks/prepare-commit-msg"
@@ -21,6 +22,8 @@ template_state:
     - ".github/workflows/jruby.yml"
     - ".github/workflows/license-eye.yml"
     - ".github/workflows/locked_deps.yml"
+    - ".github/workflows/perf-comment.yml"
+    - ".github/workflows/perf.yml"
     - ".github/workflows/ruby-2.4.yml"
     - ".github/workflows/ruby-2.5.yml"
     - ".github/workflows/ruby-2.6.yml"
@@ -52,6 +55,7 @@ template_state:
     - bin/kettle-rebase
     - bin/rubocop-gradual
     - bin/turbo_tests2
+    - duel/boot_duel.rb
     - gemfiles/current.gemfile
     - gemfiles/head.gemfile
     - gemfiles/modular/cgi/vHEAD.gemfile
@@ -61,6 +65,7 @@ template_state:
     - gemfiles/modular/debug.gemfile
     - gemfiles/modular/documentation.gemfile
     - gemfiles/modular/documentation_local.gemfile
+    - gemfiles/modular/duel.gemfile
     - gemfiles/modular/erb/r3/v5.0.gemfile
     - gemfiles/modular/erb/r4/v5.0.gemfile
     - gemfiles/modular/optional.gemfile
@@ -346,6 +351,13 @@ files:
     input_fingerprint: 5318dcbb0cd99184ba11f4aff3d977bd0de5fc645116f7d65aa3e4f4e873957b
     template_sources:
     - ".devcontainer/scripts/setup-tree-sitter.sh.example"
+  ".duel.rb":
+    recipe: template_source_application_duel_rb
+    action: write
+    dest_sha256: 9b060117d868b6a329a1363ef399e3eea64c2743467f03c18c6af7a7a6c04124
+    input_fingerprint: a31045c37f58da1f912e9d3e6a1534a9b02c101716d5ffcad3959515f8bdcd50
+    template_sources:
+    - ".duel.rb.example"
   ".env.local.example":
     recipe: template_source_application_env_local_example
     action: write
@@ -486,6 +498,20 @@ files:
     input_fingerprint: 13afb1d4e6b7afeaee6ef8cef9b3832021686c5fdcb5f6b89c05b1645603f54d
     template_sources:
     - ".github/workflows/locked_deps.yml.example"
+  ".github/workflows/perf-comment.yml":
+    recipe: template_source_application_github_workflows_perf_comment_yml
+    action: write
+    dest_sha256: 528575494192ea8fe45694e82a28e79fe0e6aecb3862398170cd7334e393f746
+    input_fingerprint: 653e201e2c66b281862849f0997e2f844e85a713b507263a614c895d2317e2d5
+    template_sources:
+    - ".github/workflows/perf-comment.yml.example"
+  ".github/workflows/perf.yml":
+    recipe: template_source_application_github_workflows_perf_yml
+    action: write
+    dest_sha256: 32410816ca56f2e14e9b035b3f186003c295f1c985e242bd6ce1a5da1690144c
+    input_fingerprint: 57edf077c0ef37daaf51af7a8424265b5ea9f9325d927aa28e7437a88e5cc6c8
+    template_sources:
+    - ".github/workflows/perf.yml.example"
   ".github/workflows/ruby-2.4.yml":
     recipe: template_source_application_github_workflows_ruby_2_4_yml
     action: write
@@ -636,8 +662,8 @@ files:
   ".rubocop.yml":
     recipe: template_source_application_rubocop_yml
     action: write
-    dest_sha256: 06c351edad5cf5e5df2eb1b1464e97a78c434f084c32ca2b7ab6b014af68a45b
-    input_fingerprint: b3ab7d7340ed6560b01f989540fbc6cae8ceac0875cce96e221158fe1b3c7c6d
+    dest_sha256: 690d27e1a50444f4d1ab87561ea57f3a8417c7165a1398870d56f36f196fe8fe
+    input_fingerprint: c174de73b643df10fbe0c0825276c0e6c4c52a13ba5b4ade4c4339503e9a095c
     template_sources:
     - ".rubocop.yml.example"
   ".rubocop_rspec.yml":
@@ -706,8 +732,8 @@ files:
   Appraisals:
     recipe: template_source_application_Appraisals
     action: write
-    dest_sha256: 5f2cd646d8706cecbe8efb3c34a401d8ea9915d3aa32ae1b4717d7b65a39da14
-    input_fingerprint: df7341f6024681919e8ab70e012abd6907d9896486ff58c4ddf26b85c0815f62
+    dest_sha256: 994e7e58475d09ee1ef001b4b2660ac0f99764b2002d7346313eed737c92abcd
+    input_fingerprint: 5606899043d79f5d4d4f2328e7583b6148aacb77b893992b59ba21cfcd9a1d54
     template_sources:
     - Appraisals.example
   CHANGELOG.md:
@@ -748,8 +774,8 @@ files:
   Gemfile:
     recipe: template_source_application_Gemfile
     action: write
-    dest_sha256: 14b0ec2bfe2a8368c4615abccc9dd898096a7ad5f5a24b517830fc7e261f25cc
-    input_fingerprint: eb8afa411c6e19b8ff7581907e8af2aa1f5374233839659c35709d62398f1fd0
+    dest_sha256: 1455f995189578e5211df8dc9d300969e223301408122ba2cd5dfa578be82482
+    input_fingerprint: f3f0f2dc9af5dac53a39510fac32b16e7244a181e37b3e3adfe6f3223e48d4f7
     template_sources:
     - Gemfile.example
   IRP.md:
@@ -776,8 +802,8 @@ files:
   README.md:
     recipe: template_source_application_README_md
     action: write
-    dest_sha256: 1bd480a9dd16634230b56e47f899ae5a6ba11de9177d7c2286cf6960ebeccc4a
-    input_fingerprint: f624392f3a307e3c59e8fc07408dcc3bfae9f58b00407a04657f91e5c667e14f
+    dest_sha256: d99b5b68939198c0d1892940d4e15112c16a73cfe69b01edbf24591d53a7587c
+    input_fingerprint: c99e04205b89929d320792670b7f9e1a5ad93c65d650294cd3c291743e8747a9
     template_sources:
     - README.md.example
   REEK:
@@ -797,8 +823,8 @@ files:
   Rakefile:
     recipe: template_source_application_Rakefile
     action: write
-    dest_sha256: 16040fd7b7466a6a6becbfa320774d9cfe29bdab34fb2076da1af47d5a9f64bc
-    input_fingerprint: 78f9aebf88c2a757e51f3214055d152e05f0af7d785f14d5050910254c20fd2f
+    dest_sha256: bff3d2081b19051b8046794aef156dd6ce9e8429452c84b2556ced63480f084b
+    input_fingerprint: 0a08d290f6f98c8b01fa386c7c9caab6afbf6ede472a7b5cba437558e3395e8b
     template_sources:
     - Rakefile.example
   SECURITY.md:
@@ -829,6 +855,13 @@ files:
     input_fingerprint: 25f0c61e654115a116f0640f87b5432b4626801a90f6a3a3a39cdae1c1919977
     template_sources:
     - certs/pboling.pem.example
+  duel/boot_duel.rb:
+    recipe: template_source_application_duel_boot_duel_rb
+    action: write
+    dest_sha256: 6a805ea0b129ff8014dc6f687b3e8d5b300acd79d43df32acc9b1b905be470f2
+    input_fingerprint: 07cfe62a3f85b856c3c0f39e83d91907cd1467fc5daf606f6fc324b509fa4976
+    template_sources:
+    - duel/boot_duel.rb.example
   gemfiles/modular/benchmark/r4/v0.5.gemfile:
     recipe: template_source_application_gemfiles_modular_benchmark_r4_v0_5_gemfile
     action: write
@@ -899,6 +932,13 @@ files:
     input_fingerprint: e5308761d58f4c7b7309deb1f9a649d4b575849663829d4970c522dbb30cc69f
     template_sources:
     - gemfiles/modular/documentation_local.gemfile.example
+  gemfiles/modular/duel.gemfile:
+    recipe: template_source_application_gemfiles_modular_duel_gemfile
+    action: write
+    dest_sha256: 9170438703cbbda19e2aaf2756370aebe5559c2f84253d5ecc50eb6f49c7f65b
+    input_fingerprint: a2baf0f483cfdc04e945bf377bcca6c2f8ad7a254577b6f6f9ad84cc17013e85
+    template_sources:
+    - gemfiles/modular/duel.gemfile.example
   gemfiles/modular/erb/r2.3/default.gemfile:
     recipe: template_source_application_gemfiles_modular_erb_r2_3_default_gemfile
     action: write

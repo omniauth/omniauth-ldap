@@ -229,6 +229,10 @@ workflows:
   # Include VCR/WebMock recording modular gemfiles in generated Appraisals.
   # Enable only for projects that actually require recording support.
   recording: false
+  # Duel performance regression guards (https://github.com/sferik/duel-ruby).
+  # Generates the Perf workflow, gemfiles/modular/duel.gemfile, the `perf`
+  # appraisal, the `rake duel` task, and the README badge.
+  duel: true
   # preset: framework
   # framework_matrix:
   #   dimension: activerecord
