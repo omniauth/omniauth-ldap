@@ -40,6 +40,18 @@ RSpec.describe OmniAuth::Strategies::LDAP do
         expect(last_response.status).to eq 404
         expect(last_response.body).not_to include("<form")
       end
+
+      context "when OmniAuth is configured to allow GET requests" do
+        before do
+          allow(OmniAuth.config).to receive(:allowed_request_methods).and_return([:get, :post])
+          get "/auth/ldap"
+        end
+
+        it "still returns 404 from the request phase" do
+          expect(last_response.status).to eq 404
+          expect(last_response.body).to be_empty
+        end
+      end
     else
       it "returns 200 and displays a form on OmniAuth < 2.0" do
         expect(last_response.status).to eq 200
@@ -627,6 +639,31 @@ uid: alice
       end
     end
 
+    context "when header_auth_source is invalid" do
+      let(:app) do
+        Rack::Builder.new do
+          use OmniAuth::Test::PhonySession
+          use MyHeaderProvider,
+            name: "ldap",
+            host: "ldap.example.com",
+            base: "dc=example,dc=com",
+            uid: "uid",
+            header_auth: true,
+            header_name: "REMOTE_USER",
+            header_auth_source: :cookie
+          run lambda { |env| [404, {"Content-Type" => "text/plain"}, [env.key?("omniauth.auth").to_s]] }
+        end.to_app
+      end
+
+      it "fails on callback with an ArgumentError" do
+        post "/auth/ldap/callback", nil, tls_env("REMOTE_USER" => "alice")
+
+        expect(last_response).to be_redirect
+        expect(last_request.env["omniauth.error"]).to be_a(ArgumentError)
+        expect(last_request.env["omniauth.error"].message).to eq "header_auth_source must be :env or :http_header"
+      end
+    end
+
     it "fails when header auth is used without TLS by default" do
       post "http://example.org/auth/ldap/callback", nil, plain_env("REMOTE_USER" => "alice")
 
@@ -676,6 +713,18 @@ uid: al(ice)
 
       post "/auth/ldap/callback", nil, tls_env("REMOTE_USER" => "al(ice)")
       expect(last_response).not_to be_redirect
+    end
+
+    it "fails with ldap_error when directory lookup raises" do
+      conn = double("ldap connection")
+      allow(conn).to receive(:open).and_raise(Net::LDAP::Error, "connection refused")
+      allow(@adaptor).to receive(:connection).and_return(conn)
+
+      post "/auth/ldap/callback", nil, tls_env("REMOTE_USER" => "alice")
+
+      expect(last_response).to be_redirect
+      expect(last_response.headers["Location"]).to include("ldap_error")
+      expect(last_request.env["omniauth.error"].message).to eq "connection refused"
     end
 
     it "fails when directory lookup returns no entry" do

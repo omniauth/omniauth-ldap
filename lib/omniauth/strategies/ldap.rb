@@ -81,11 +81,7 @@ module OmniAuth
 
       # For OmniAuth >= 2.0 the default allowed request method is POST only.
       # Ensure the strategy follows that default so GET /auth/:provider returns 404 as expected in tests.
-      if OMNIAUTH_GTE_V2
-        option(:request_methods, [:post])
-      else
-        option(:request_methods, [:get, :post])
-      end
+      option(:request_methods, OMNIAUTH_GTE_V2 ? [:post] : [:get, :post])
 
       # Default LDAP connection options / behavior
       option :port, 389

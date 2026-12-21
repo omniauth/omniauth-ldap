@@ -195,6 +195,15 @@ RSpec.describe OmniAuth::LDAP::Adaptor do
         expect(adaptor.connection.instance_variable_get(:@read_timeout)).to eq 7
       end
 
+      it "uses the timeout setters when the connection supports them" do
+        conn = double("ldap connection")
+        allow(Net::LDAP).to receive(:new).and_return(conn)
+        expect(conn).to receive(:connect_timeout=).with(3)
+        expect(conn).to receive(:read_timeout=).with(7)
+
+        described_class.new(host: "192.168.1.145", encryption: "plain", base: "dc=example,dc=com", port: 389, uid: "uid", connect_timeout: 3, read_timeout: 7)
+      end
+
       it "omits timeout settings when not provided" do
         adaptor = described_class.new(host: "192.168.1.145", encryption: "plain", base: "dc=example,dc=com", port: 389, uid: "uid")
         expect(adaptor.connection.instance_variable_get(:@connect_timeout)).to be_nil
@@ -386,6 +395,26 @@ RSpec.describe OmniAuth::LDAP::Adaptor do
       expect(@last_bind_args).to include(method: :sasl)
       expect(@last_bind_args[:controls].first).to include(oid: ppolicy_oid)
       expect(adaptor.last_password_policy_response.oid).to eq(ppolicy_oid)
+    end
+
+    it "leaves the policy response nil when the operation result has no controls" do
+      adaptor = described_class.new(host: "127.0.0.1", port: 389, encryption: "plain", base: "dc=example,dc=com", uid: "sAMAccountName", password_policy: true)
+      conn = mock_conn(search_result: [entry])
+      allow(conn).to receive(:get_operation_result).and_return(Object.new)
+      adaptor.instance_variable_set(:@connection, conn)
+
+      expect(adaptor.bind_as(args)).to eq entry
+      expect(adaptor.last_password_policy_response).to be_nil
+    end
+
+    it "swallows errors raised while reading the operation result" do
+      adaptor = described_class.new(host: "127.0.0.1", port: 389, encryption: "plain", base: "dc=example,dc=com", uid: "sAMAccountName", password_policy: true)
+      conn = mock_conn(search_result: [entry])
+      allow(conn).to receive(:get_operation_result).and_raise(NoMethodError)
+      adaptor.instance_variable_set(:@connection, conn)
+
+      expect(adaptor.bind_as(args)).to eq entry
+      expect(adaptor.last_password_policy_response).to be_nil
     end
 
     it "raises a ConnectionError if the bind fails" do
