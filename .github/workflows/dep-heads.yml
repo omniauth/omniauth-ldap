@@ -75,7 +75,7 @@ jobs:
           gem-install-retries: 7
           # Direct appraisal Gemfiles can contain Bundler GIT/PATH lockfile
           # sections that rv clean-install does not currently parse.
-          use-setup-ruby: "3.2 3.3 3.4 4.0"
+          use-setup-ruby: "3.2 3.3 3.4 4.0 4.1"
 
       - name: Prepare engine-specific lockfile
         if: ${{ !env.ACT && matrix.ruby == 'jruby' }}
@@ -148,7 +148,7 @@ jobs:
           gem-install-retries: 7
           # Direct appraisal Gemfiles can contain Bundler GIT/PATH lockfile
           # sections that rv clean-install does not currently parse.
-          use-setup-ruby: "3.2 3.3 3.4 4.0"
+          use-setup-ruby: "3.2 3.3 3.4 4.0 4.1"
 
       - name: Prepare engine-specific lockfile
         if: ${{ !env.ACT && matrix.ruby == 'jruby' }}
@@ -227,7 +227,7 @@ jobs:
           gem-install-retries: 7
           # Direct appraisal Gemfiles can contain Bundler GIT/PATH lockfile
           # sections that rv clean-install does not currently parse.
-          use-setup-ruby: "3.2 3.3 3.4 4.0"
+          use-setup-ruby: "3.2 3.3 3.4 4.0 4.1"
 
       - name: Prepare engine-specific lockfile
         if: ${{ !env.ACT && matrix.ruby == 'jruby' }}
