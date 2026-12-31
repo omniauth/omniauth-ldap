@@ -5,7 +5,7 @@ module Net
       def self.parse: (untyped) -> Net::NTLM::Message
       def response: (?Hash[Symbol, untyped], ?Hash[Symbol, untyped]) -> Net::NTLM::Message
       # writer used by adaptor to set target name when a domain is present
-      def target_name=: (String) -> String
+      def target_name=: (String) -> void
     end
 
     class Message::Type1
